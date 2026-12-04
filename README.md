@@ -86,12 +86,20 @@ sudo ./macos-harden.sh
 ```
 
 Turns on the firewall + stealth mode, requires password immediately on
-sleep/screensaver, disables Power Nap, and tightens a few Finder defaults.
+sleep/screensaver, disables Power Nap and Wake for network access, turns off
+the Guest account, enables Touch ID for sudo, keeps OrbStack container ports
+off the local network, and tightens a few Finder defaults. It then warns about
+SSH keys without a passphrase and services listening on all network interfaces.
 Idempotent; reversible via the same commands with opposite values.
 Review the file before running on a machine you didn't set up.
 
 Claude Code
 ---
+- `install.sh` merges [`configs/claude-settings.json`](./configs/claude-settings.json)
+  into `~/.claude/settings.json`: the sandbox is on, and sandboxed commands
+  (including npm install scripts) cannot read `~/.ssh`, `~/.aws` or `~/.kube`.
+  Commands that fail in the sandbox can still retry outside it; set
+  `"allowUnsandboxedCommands": false` to forbid that. Toggle with `/sandbox`.
 - see [.claude](./.claude) for user memory
 - `/loop 30m correct any ci errors for all my open prs` - scheduled task https://code.claude.com/docs/en/scheduled-tasks
 - use `claude-history` for history

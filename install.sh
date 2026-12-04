@@ -121,12 +121,28 @@ install_config() {
   echo "  installed $dest"
 }
 
+# For JSON files that also hold other settings: deep-merge src into dest.
+merge_json_config() {
+  local src="$1" dest="$2" merged
+  mkdir -p "$(dirname "$dest")"
+  [ -f "$dest" ] || echo '{}' > "$dest"
+  merged="$(jq -s '.[0] * .[1]' "$dest" "$src")"
+  if [ "$merged" != "$(jq . "$dest")" ]; then
+    cp "$dest" "$dest.bak.$(date +%s)"
+    echo "$merged" > "$dest"
+    echo "  merged $src into $dest (backup saved)"
+  fi
+}
+
 echo "Installing package-manager security configs..."
 install_config "$SCRIPT_DIR/configs/npmrc"       "$HOME/.npmrc"
 install_config "$SCRIPT_DIR/configs/yarnrc.yml"  "$HOME/.yarnrc.yml"
 install_config "$SCRIPT_DIR/configs/bunfig.toml" "$HOME/.bunfig.toml"
 install_config "$SCRIPT_DIR/configs/uv.toml"     "$HOME/.config/uv/uv.toml"
 install_config "$SCRIPT_DIR/configs/pip.conf"    "$HOME/.config/pip/pip.conf"
+
+echo "Merging Claude Code sandbox config..."
+merge_json_config "$SCRIPT_DIR/configs/claude-settings.json" "$HOME/.claude/settings.json"
 
 # pnpm writes to ~/Library/Preferences/pnpm/rc on macOS — let the CLI find it.
 if command -v pnpm >/dev/null 2>&1; then
